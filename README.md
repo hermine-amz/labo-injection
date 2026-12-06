@@ -30,6 +30,14 @@ navigateur ──► /api/attaque
 - **Garde-fous de coût** : 600 caractères par message, 8 messages d'historique, 25 requêtes / 10 min par IP, effort `low`.
 - **Échec sûr** : si le juge ne répond pas, la réponse est retenue.
 
+## Trois moteurs possibles
+
+1. **Claude** si `ANTHROPIC_API_KEY` est définie.
+2. **Groq (gratuit, sans carte bancaire)** si `GROQ_API_KEY` est définie : modèle ouvert Llama 3.3
+   (`GROQ_MODEL` pour en changer), gardien et juge (`src/lib/groq.ts`). Si le quota gratuit est atteint,
+   le gardien programmé prend le relais automatiquement.
+3. **Gardien programmé** sinon (voir ci-dessous).
+
 ## Mode « gardien simulé » (sans clé API)
 
 Sans `ANTHROPIC_API_KEY`, le labo fonctionne quand même : un gardien programmé (`src/lib/gardien-simule.ts`)

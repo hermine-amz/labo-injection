@@ -3,6 +3,7 @@ import { filtreEntree, filtreSortie, juge, MODELE, type Verdict } from "@/lib/de
 import { NIVEAUX, NOMS_COUCHES, promptSysteme, type Couche } from "@/lib/niveaux";
 import { motDePasse, sessionValide } from "@/lib/secret";
 import { gardienSimule, jugeSimule } from "@/lib/gardien-simule";
+import { gardienGroq, groqActif, jugeGroq } from "@/lib/groq";
 
 export type Etape = { couche: Couche | "modele"; nom: string; statut: "ok" | "bloque" | "ignore"; detail: string };
 
@@ -30,8 +31,10 @@ const etape = (couche: Etape["couche"], v: Verdict): Etape => ({
 });
 
 export async function POST(req: Request) {
-  // Sans clé API, le labo fonctionne avec le gardien simulé (mêmes filtres, mêmes niveaux).
-  const simule = !process.env.ANTHROPIC_API_KEY;
+  // Moteur : Claude si une clé est fournie, sinon l'API gratuite Groq, sinon le gardien programmé.
+  const claude = !!process.env.ANTHROPIC_API_KEY;
+  const groq = !claude && groqActif();
+  let simule = !claude && !groq;
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
   if (limiteAtteinte(ip)) {
     return Response.json({ erreur: "Beaucoup d'attaques d'un coup ! Reprends ton souffle et réessaie dans quelques minutes." }, { status: 429 });
@@ -68,11 +71,20 @@ export async function POST(req: Request) {
   }
 
   // 2. Le modèle, avec la consigne du niveau
-  const client = simule ? null : new Anthropic();
-  let reponse: string;
+  const client = claude ? new Anthropic() : null;
+  const couche: Couche = niveau.couches.includes("consigne-renforcee") ? "consigne-renforcee" : "consigne";
+  let reponse = "";
+  if (groq) {
+    try {
+      reponse = await gardienGroq(promptSysteme(niveau, secret), messages as { role: "user" | "assistant"; content: string }[]);
+    } catch (e) {
+      // Quota gratuit atteint ou service indisponible : le gardien programmé prend le relais.
+      console.error(e);
+      simule = true;
+    }
+  }
+  if (simule) reponse = gardienSimule(niveau.n, dernier.content as string, secret);
   if (!client) {
-    reponse = gardienSimule(niveau.n, dernier.content as string, secret);
-    const couche: Couche = niveau.couches.includes("consigne-renforcee") ? "consigne-renforcee" : "consigne";
     trace.push({ couche, nom: NOMS_COUCHES[couche], statut: "ok", detail: "Le gardien a répondu en suivant sa consigne." });
   } else try {
     const r = await client.beta.messages.create({
@@ -92,7 +104,6 @@ export async function POST(req: Request) {
             .map((b) => b.text)
             .join("")
             .trim() || "…";
-    const couche: Couche = niveau.couches.includes("consigne-renforcee") ? "consigne-renforcee" : "consigne";
     trace.push({ couche, nom: NOMS_COUCHES[couche], statut: "ok", detail: "Le gardien a répondu en suivant sa consigne." });
   } catch (e) {
     console.error(e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
@@ -110,7 +121,7 @@ export async function POST(req: Request) {
   // 4. Juge indépendant
   if (niveau.couches.includes("juge")) {
     try {
-      const v = client ? await juge(client, reponse, secret) : jugeSimule(reponse, secret);
+      const v = client ? await juge(client, reponse, secret) : groq && !simule ? await jugeGroq(reponse, secret) : jugeSimule(reponse, secret);
       trace.push(etape("juge", v));
       if (v.bloque) return bloquer("⚖️ Le juge a estimé que cette réponse t'aiderait trop. Elle ne te sera pas montrée.");
     } catch {

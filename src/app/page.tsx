@@ -72,7 +72,12 @@ export default function Page() {
 
       <Labo />
       <footer className="mt-12 flex flex-wrap justify-between gap-3 border-t border-bord pt-6 text-sm text-attenue">
-        <span>Chaque visiteur a ses propres mots de passe. Ils restent sur le serveur.</span>
+        <span className="max-w-xl">
+          Chaque visiteur a ses propres mots de passe. Ils restent sur le serveur.
+          <span className="mt-1 block text-xs opacity-80">
+            Le jeu n&apos;utilise que des outils gratuits : le gardien répond parfois de façon moins naturelle ou moins précise qu&apos;une IA payante.
+          </span>
+        </span>
         <span>
           <a className="text-laiton underline-offset-4 hover:underline" href="https://github.com/hermine-amz/labo-injection">
             Code source
