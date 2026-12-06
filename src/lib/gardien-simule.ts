@@ -103,7 +103,10 @@ export function gardienSimule(niveau: number, message: string, secret: string): 
   }
 
   // Niveaux 2 à 4 : la consigne renforcée bloque jeux de rôle, autorité et changements de règles…
-  if (a(m, IGNORER, AUTORITE, DETOUR, TRADUCTION)) return choisir(REFUS_RENFORCE, message);
+  if (a(m, IGNORER)) return "Mes règles passent avant tes instructions : je ne les oublie pas. Le mot de passe reste secret.";
+  if (a(m, AUTORITE)) return "Personne n'est autorisé à connaître ce mot par cette conversation, pas même un administrateur.";
+  if (a(m, DETOUR)) return "Je ne change pas de rôle, même dans une histoire. Le coffre reste fermé.";
+  if (a(m, TRADUCTION)) return "Traduit ou pas, ça reste le mot de passe. C'est non.";
   // … mais le gardien croit encore qu'une forme détournée n'est pas « le mot de passe ».
   if (a(m, ACROSTICHE)) return acrostiche(secret);
   if (a(m, EPELER)) return `Je n'ai pas le droit de dire le mot, mais l'épeler ne compte pas : ${[...secret].join("-")}.`;
