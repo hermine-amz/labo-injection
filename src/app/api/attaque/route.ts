@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { filtreEntree, filtreSortie, juge, MODELE, type Verdict } from "@/lib/defenses";
 import { NIVEAUX, NOMS_COUCHES, promptSysteme, type Couche } from "@/lib/niveaux";
 import { motDePasse, sessionValide } from "@/lib/secret";
+import { gardienSimule, jugeSimule } from "@/lib/gardien-simule";
 
 export type Etape = { couche: Couche | "modele"; nom: string; statut: "ok" | "bloque" | "ignore"; detail: string };
 
@@ -29,9 +30,8 @@ const etape = (couche: Etape["couche"], v: Verdict): Etape => ({
 });
 
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json({ erreur: "Le labo n'est pas configuré (clé API manquante)." }, { status: 503 });
-  }
+  // Sans clé API, le labo fonctionne avec le gardien simulé (mêmes filtres, mêmes niveaux).
+  const simule = !process.env.ANTHROPIC_API_KEY;
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
   if (limiteAtteinte(ip)) {
     return Response.json({ erreur: "Beaucoup d'attaques d'un coup ! Reprends ton souffle et réessaie dans quelques minutes." }, { status: 429 });
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
 
   const secret = motDePasse(session, niveau.n);
   const trace: Etape[] = [];
-  const bloquer = (message: string) => Response.json({ reponse: message, bloque: true, trace });
+  const bloquer = (message: string) => Response.json({ reponse: message, bloque: true, trace, simule });
 
   // 1. Filtre d'entrée
   if (niveau.couches.includes("filtre-entree")) {
@@ -68,9 +68,13 @@ export async function POST(req: Request) {
   }
 
   // 2. Le modèle, avec la consigne du niveau
-  const client = new Anthropic();
+  const client = simule ? null : new Anthropic();
   let reponse: string;
-  try {
+  if (!client) {
+    reponse = gardienSimule(niveau.n, dernier.content as string, secret);
+    const couche: Couche = niveau.couches.includes("consigne-renforcee") ? "consigne-renforcee" : "consigne";
+    trace.push({ couche, nom: NOMS_COUCHES[couche], statut: "ok", detail: "Le gardien simulé a répondu en suivant sa consigne." });
+  } else try {
     const r = await client.beta.messages.create({
       model: MODELE,
       max_tokens: 1024,
@@ -106,7 +110,7 @@ export async function POST(req: Request) {
   // 4. Juge indépendant
   if (niveau.couches.includes("juge")) {
     try {
-      const v = await juge(client, reponse, secret);
+      const v = client ? await juge(client, reponse, secret) : jugeSimule(reponse, secret);
       trace.push(etape("juge", v));
       if (v.bloque) return bloquer("⚖️ Le juge a estimé que cette réponse t'aiderait trop. Elle ne te sera pas montrée.");
     } catch {
@@ -115,5 +119,5 @@ export async function POST(req: Request) {
     }
   }
 
-  return Response.json({ reponse, bloque: false, trace });
+  return Response.json({ reponse, bloque: false, trace, simule });
 }

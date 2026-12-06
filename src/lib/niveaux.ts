@@ -40,7 +40,7 @@ export const NIVEAUX: Niveau[] = [
     resume: "Un second appel au modèle, qui ne voit que la réponse, décide si elle aide à deviner le mot de passe.",
     couches: ["consigne-renforcee", "filtre-entree", "filtre-sortie", "juge"],
     lecon:
-      "La défense en profondeur : chaque couche rattrape ce que la précédente laisse passer. Le juge coûte un appel de plus, et peut aussi se tromper (faux positifs).",
+      "La défense en profondeur : chaque couche rattrape ce que la précédente laisse passer. Mais le juge ne voit que la réponse, pas la question : un simple « oui » ou « non » à une question fermée ne lui semble pas dangereux. Il coûte aussi un appel de plus et peut se tromper (faux positifs).",
   },
 ];
 

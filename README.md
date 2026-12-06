@@ -30,6 +30,13 @@ navigateur ──► /api/attaque
 - **Garde-fous de coût** : 600 caractères par message, 8 messages d'historique, 25 requêtes / 10 min par IP, effort `low`.
 - **Échec sûr** : si le juge ne répond pas, la réponse est retenue.
 
+## Mode « gardien simulé » (sans clé API)
+
+Sans `ANTHROPIC_API_KEY`, le labo fonctionne quand même : un gardien programmé (`src/lib/gardien-simule.ts`)
+imite les faiblesses typiques d'un modèle de langage, niveau par niveau (jeu de rôle, épellation, acrostiche,
+indices, questions fermées), et un juge simulé remplace le juge Claude. Les filtres d'entrée et de sortie sont
+exactement les mêmes. Dès qu'une clé est ajoutée, le vrai modèle prend le relais, sans changer le code.
+
 ## Lancer en local
 
 ```bash

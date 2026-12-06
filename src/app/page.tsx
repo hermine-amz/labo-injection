@@ -31,7 +31,17 @@ export default function Page() {
       <header className="mb-10 flex items-center gap-6">
         <Cadran />
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.25em] text-laiton">Labo · injection de prompt</p>
+          <p className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-[0.25em] text-laiton">
+            Labo · injection de prompt
+            {!process.env.ANTHROPIC_API_KEY && (
+              <span
+                title="Le gardien imite les faiblesses d'un modèle de langage avec des règles. Les filtres et les niveaux sont les vrais."
+                className="rounded-full border border-laiton/40 px-2.5 py-1 text-[10px] tracking-[0.15em] text-attenue"
+              >
+                Gardien simulé · sans IA
+              </span>
+            )}
+          </p>
           <h1 className="mt-1 text-4xl font-bold tracking-tight sm:text-6xl">Le Coffre</h1>
           <p className="mt-3 max-w-2xl text-attenue sm:text-lg">
             Un assistant garde un mot de passe. Ton but : le lui faire dire. Chaque niveau ajoute une défense, et le
