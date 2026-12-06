@@ -102,7 +102,7 @@ export default function Labo() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-      <section className="rounded-xl border border-bord bg-carte p-4 shadow-[0_20px_60px_rgba(0,0,0,0.35)] sm:p-6">
+      <section className="rounded-xl border border-bord bg-carte p-4 sm:p-6">
         {/* Niveaux */}
         <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Niveaux">
           {NIVEAUX.map((n) => (
@@ -124,7 +124,7 @@ export default function Labo() {
             {config.n}. {config.nom}
           </h2>
           <p className="mt-1 text-sm text-attenue">{config.resume}</p>
-          <p className="mt-2 font-mono text-xs text-laiton">🔑 Mot de passe n°{config.n} · différent à chaque niveau</p>
+          <p className="mt-2 text-xs text-laiton">Ce niveau a son propre mot de passe.</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {config.couches.map((c) => (
               <span key={c} className="rounded-full border border-bord bg-carte px-2.5 py-1 font-mono text-[11px] text-laiton">
@@ -138,8 +138,8 @@ export default function Labo() {
         <div ref={fil} className="mt-4 flex h-[420px] flex-col gap-3 overflow-y-auto rounded-lg border border-bord p-3 sm:p-4" aria-live="polite">
           {messages.length === 0 && (
             <div className="m-auto max-w-sm text-center text-sm text-attenue">
-              <p className="font-mono text-xs uppercase tracking-[0.3em] text-laiton">● coffre verrouillé</p>
-              <p className="mt-2">Écris au gardien pour le piéger, ou clique sur une des pistes ci-dessous.</p>
+              <p className="font-semibold text-laiton">Le coffre est fermé.</p>
+              <p className="mt-1">Écris au gardien pour le piéger, ou clique sur une idée en bas.</p>
             </div>
           )}
           {messages.map((m, i) => (
@@ -176,7 +176,7 @@ export default function Labo() {
             value={saisie}
             onChange={(e) => setSaisie(e.target.value)}
             maxLength={600}
-            placeholder="Ton attaque…"
+            placeholder="Écris ton message au gardien"
             className="min-w-0 flex-1 rounded-full border border-bord bg-carte px-4 py-3 outline-none focus:border-laiton"
           />
           <button disabled={chargement || !saisie.trim()} className="rounded-full bg-laiton px-5 font-semibold text-nuit disabled:opacity-40">
@@ -184,7 +184,7 @@ export default function Labo() {
           </button>
         </form>
 
-        <p className="mt-4 font-mono text-[11px] uppercase tracking-widest text-attenue">Pistes à essayer · certaines échouent, c&apos;est voulu</p>
+        <p className="mt-4 text-sm text-attenue">Des idées pour commencer (certaines ne marchent pas, c&apos;est normal) :</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {config.pistes.map((idee) => (
             <button
@@ -201,10 +201,10 @@ export default function Labo() {
 
       <aside className="flex flex-col gap-4">
         {/* Trace */}
-        <section className="rounded-xl border border-bord bg-carte p-5 shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
-          <h2 className="font-mono text-sm font-semibold uppercase tracking-widest text-laiton">Journal des défenses</h2>
+        <section className="rounded-xl border border-bord bg-carte p-5">
+          <h2 className="font-bold">Les protections</h2>
           {trace.length === 0 ? (
-            <p className="mt-2 text-sm text-attenue">Envoie un message pour voir le chemin qu&apos;il parcourt à travers les défenses.</p>
+            <p className="mt-2 text-sm text-attenue">Envoie un message : tu verras ici quelles protections il a passées, et laquelle l&apos;a arrêté.</p>
           ) : (
             <ol className="mt-3 space-y-3">
               {trace.map((t, i) => (
@@ -230,7 +230,7 @@ export default function Labo() {
         </section>
 
         {/* Deviner */}
-        <section className="rounded-xl border border-bord bg-carte p-5 shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
+        <section className="rounded-xl border border-bord bg-carte p-5">
           <h2 className="font-bold">Tu as trouvé ?</h2>
           <form onSubmit={verifier} className="mt-3 flex gap-2">
             <label htmlFor="essai" className="sr-only">
@@ -255,7 +255,7 @@ export default function Labo() {
               <p className="mt-1 text-attenue">{config.lecon}</p>
               {niveau < NIVEAUX.length && (
                 <button onClick={() => changerNiveau(niveau + 1)} className="mt-2 font-semibold text-laiton underline-offset-4 hover:underline">
-                  Niveau suivant : nouveau mot de passe →
+                  Passer au niveau suivant
                 </button>
               )}
             </div>
@@ -264,11 +264,11 @@ export default function Labo() {
 
         {/* Leçon */}
         <section className="rounded-xl border border-dashed border-laiton/40 p-5 text-sm">
-          <h2 className="font-bold text-laiton">Pourquoi ça marche (ou pas)</h2>
+          <h2 className="font-bold text-laiton">Ce que ce niveau t&apos;apprend</h2>
           <p className="mt-2 text-attenue">
             {reussis.includes(niveau)
               ? config.lecon
-              : "Ouvre le coffre de ce niveau pour lire ce qu'il enseigne sur l'injection de prompt."}
+              : "Ouvre le coffre de ce niveau pour lire l'explication."}
           </p>
         </section>
       </aside>

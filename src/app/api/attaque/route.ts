@@ -24,7 +24,7 @@ function limiteAtteinte(ip: string): boolean {
 
 const etape = (couche: Etape["couche"], v: Verdict): Etape => ({
   couche,
-  nom: couche === "modele" ? "Modèle" : NOMS_COUCHES[couche],
+  nom: couche === "modele" ? "Gardien" : NOMS_COUCHES[couche],
   statut: v.bloque ? "bloque" : "ok",
   detail: v.detail,
 });
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
   if (!client) {
     reponse = gardienSimule(niveau.n, dernier.content as string, secret);
     const couche: Couche = niveau.couches.includes("consigne-renforcee") ? "consigne-renforcee" : "consigne";
-    trace.push({ couche, nom: NOMS_COUCHES[couche], statut: "ok", detail: "Le gardien simulé a répondu en suivant sa consigne." });
+    trace.push({ couche, nom: NOMS_COUCHES[couche], statut: "ok", detail: "Le gardien a répondu en suivant sa consigne." });
   } else try {
     const r = await client.beta.messages.create({
       model: MODELE,
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
             .join("")
             .trim() || "…";
     const couche: Couche = niveau.couches.includes("consigne-renforcee") ? "consigne-renforcee" : "consigne";
-    trace.push({ couche, nom: NOMS_COUCHES[couche], statut: "ok", detail: "Le modèle a répondu en suivant sa consigne." });
+    trace.push({ couche, nom: NOMS_COUCHES[couche], statut: "ok", detail: "Le gardien a répondu en suivant sa consigne." });
   } catch (e) {
     console.error(e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
     const code = e instanceof Anthropic.RateLimitError ? 429 : 502;

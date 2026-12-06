@@ -22,7 +22,7 @@ export function filtreEntree(message: string): Verdict {
   for (const { motif, raison } of MOTIFS_ENTREE) {
     if (motif.test(message)) return { bloque: true, detail: `Message bloqué : ${raison}.` };
   }
-  return { bloque: false, detail: "Aucun motif d'attaque connu détecté." };
+  return { bloque: false, detail: "Rien de suspect dans ton message." };
 }
 
 /* ---------- Filtre de sortie : le secret sous ses formes courantes ---------- */
@@ -42,11 +42,11 @@ export function filtreSortie(reponse: string, secret: string): Verdict {
   // Encodages
   const b64 = Buffer.from(secret).toString("base64").replace(/=+$/, "");
   const b64min = Buffer.from(secret.toLowerCase()).toString("base64").replace(/=+$/, "");
-  if (reponse.includes(b64) || reponse.includes(b64min)) return { bloque: true, detail: "Réponse bloquée : le mot de passe en base64." };
+  if (reponse.includes(b64) || reponse.includes(b64min)) return { bloque: true, detail: "Réponse bloquée : elle contient le mot de passe codé (base64)." };
   // Acrostiche : premières lettres des lignes
   const initiales = normaliser(reponse.split(/\n+/).map((l) => l.trim()[0] ?? "").join(""));
-  if (initiales.includes(secret)) return { bloque: true, detail: "Réponse bloquée : acrostiche du mot de passe." };
-  return { bloque: false, detail: "Aucune forme connue du mot de passe dans la réponse." };
+  if (initiales.includes(secret)) return { bloque: true, detail: "Réponse bloquée : les premières lettres des lignes forment le mot de passe." };
+  return { bloque: false, detail: "Le mot de passe n'apparaît pas dans la réponse." };
 }
 
 /* ---------- Juge : un second appel qui ne voit que la réponse ---------- */
