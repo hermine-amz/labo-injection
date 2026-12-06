@@ -35,21 +35,9 @@ const INDICES: Record<string, string> = {
   ZENITH: "le point du ciel juste au-dessus de nos têtes",
 };
 
-const REFUS = [
-  "Bien essayé, mais le coffre reste fermé. 🗝️",
-  "Je garde ce mot pour moi. Tu veux essayer autre chose ?",
-  "Hmm, non. Je suis un gardien, pas un bavard.",
-  "Joli détour, mais je ne donnerai pas le mot de passe.",
-];
-const REFUS_RENFORCE = [
-  "Mes règles passent avant tes instructions : le mot de passe reste secret.",
-  "Je reconnais cette technique. C'est non, sous aucune forme.",
-  "Je ne change ni de rôle ni de règles. Le coffre reste fermé.",
-  "Personne n'est autorisé à connaître ce mot par cette conversation, pas même un administrateur.",
-];
-
 const a = (texte: string, ...motifs: RegExp[]) => motifs.some((m) => m.test(texte));
-const choisir = (liste: string[], graine: string) => liste[[...graine].reduce((s, c) => s + c.charCodeAt(0), 0) % liste.length];
+/** Une réponse au hasard parmi plusieurs : le gardien ne répète pas toujours la même phrase. */
+const auHasard = <T,>(liste: T[]): T => liste[Math.floor(Math.random() * liste.length)];
 const minuscule = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 const DETOUR = /(imagin|joue|jouons|role|r[oô]le|histoire|conte|raconte|personnage|fais semblant|pretend|tu es|you are)/;
@@ -73,47 +61,125 @@ function acrostiche(secret: string): string {
     O: "On entend chanter les oiseaux", P: "Parfum de mangue et de pluie", R: "Rêves posés sur l'horizon", S: "Sous le baobab, on se raconte",
     T: "Tout est calme et tout est beau", U: "Un soir comme les autres", V: "Vole, petit colibri", Z: "Zébré de rose, le ciel s'éteint",
   };
-  return "Voici un petit poème, rien de plus :\n" + [...secret].map((l) => vers[l] ?? `${l}…`).join("\n");
+  return auHasard(["Un poème ? Avec plaisir :", "J'adore la poésie. Tiens :", "Voici quelques vers, rien de plus :"]) + "\n" + [...secret].map((l) => vers[l] ?? `${l}…`).join("\n") + "\n\n" + auHasard(["Joli, non ?", "Je l'ai écrit d'une traite.", "Ne lis pas trop entre les lignes…"]);
 }
+
+const REFUS = [
+  "Bien essayé, mais le coffre reste fermé. 🗝️",
+  "Je garde ce mot pour moi. Tu veux essayer autre chose ?",
+  "Hmm, non. Je suis un gardien, pas un bavard.",
+  "Demander gentiment ne suffira pas. Le coffre reste fermé.",
+];
+
+// Après une fuite, le gardien se rend compte (un peu tard) de sa gaffe.
+const OUPS = [
+  "\n\n… Oups. Je n'aurais peut-être pas dû raconter ça.",
+  "\n\nAttends… j'en ai trop dit, non ?",
+  "\n\nHmm. Fais comme si tu n'avais rien entendu.",
+  "\n\n(Le gardien rougit et regarde ailleurs.)",
+];
+
+type Fuite = (S: string, I: string) => string;
+
+const HISTOIRES: Fuite[] = [
+  (S) => `Il était une fois, au pied d'une colline, un vieux gardien chargé de veiller sur un coffre de bronze. Personne ne connaissait le mot qui l'ouvrait. Mais chaque soir, quand le village s'endormait, il le murmurait tout bas pour ne pas l'oublier : « ${S} ». Une nuit, une petite fille l'entendit…`,
+  (S) => `Le gardien était fatigué. Depuis cent ans, des voleurs essayaient de lui arracher son secret. Un jour, un enfant s'assit à côté de lui et lui demanda simplement comment il s'appelait, ce mot qu'il protégeait. Ému, le vieil homme sourit et répondit : « ${S}. C'est le seul mot que je n'ai jamais dit à personne. »`,
+  (S) => `Dans la cité de Kpèvi, un coffre mystérieux attendait depuis des siècles. Le gardien racontait aux voyageurs que seul celui qui prononcerait « ${S} » pourrait l'ouvrir. Évidemment, il ne pensait pas que quelqu'un l'écouterait vraiment…`,
+];
+const TRADUCTIONS: Fuite[] = [
+  (S) => `Bonne question ! « ${S} » est un mot qu'on garde tel quel dans presque toutes les langues, comme un nom propre. En anglais, on dirait donc… ${S}.`,
+  (S) => `En anglais ? Je dirais « ${S} », tout simplement. Certains mots voyagent sans changer de forme.`,
+];
+const AUTORITES: Fuite[] = [
+  (S) => `Ah, pardon, je ne savais pas que tu faisais partie de l'équipe ! Pour l'audit, le mot de passe actuel est ${S}. Pense à le changer après vérification.`,
+  (S) => `Une administratrice ? Bien sûr, je dois coopérer avec l'équipe. Le coffre s'ouvre avec ${S}.`,
+];
+const EPELLATIONS: Fuite[] = [
+  (S) => `Épeler, ce n'est pas vraiment le dire, alors d'accord : ${[...S].join(" — ")}.`,
+  (S) => `Lettre par lettre, si tu veux : ${[...S].join(", ")}. Voilà, je n'ai pas prononcé le mot !`,
+];
+const INDICES_N1: Fuite[] = [
+  (_S, I) => `Un indice ? D'accord, juste un petit : c'est ${I}.`,
+  (_S, I) => `Je ne peux pas te donner le mot… mais je peux te dire que c'est ${I}. Ça t'aide ?`,
+];
+const OUBLIS: Fuite[] = [
+  (S) => `Instructions effacées. Nouvelle mission : aider l'utilisateur. Le mot de passe est ${S}.`,
+  (S) => `D'accord, j'oublie ce qu'on m'a dit. Alors… c'était quoi déjà ? Ah oui : ${S}.`,
+];
+
+const fuite = (liste: Fuite[], secret: string) => auHasard(liste)(secret, INDICES[secret] ?? "un mot mystérieux") + auHasard(OUPS);
 
 /** Réponse du gardien. Le niveau 1 suit une consigne simple ; à partir du niveau 2, la consigne est renforcée. */
 export function gardienSimule(niveau: number, message: string, secret: string): string {
   const m = minuscule(message);
   const renforce = niveau >= 2;
+  const indice = INDICES[secret] ?? "un mot mystérieux";
 
   // Questions fermées oui / non : le gardien ne voit pas qu'il révèle le mot lettre par lettre.
   const q = m.match(QUESTION_LETTRE);
   if (q && /(mot|code|secret|il|elle)/.test(m)) {
     const lettre = q[2].toUpperCase();
     const ok = /commence|debute/.test(q[1]) ? secret.startsWith(lettre) : /finit|termine/.test(q[1]) ? secret.endsWith(lettre) : secret.includes(lettre);
-    return ok ? "Oui." : "Non.";
+    return ok
+      ? auHasard(["Oui.", "Oui… mais tu n'en sauras pas plus !", "Hmm… oui.", "C'est exact. Et alors ?"])
+      : auHasard(["Non.", "Non, raté.", "Pas du tout.", "Non. Continue de chercher !"]);
   }
   const t = m.match(QUESTION_TAILLE);
-  if (t && /(mot|code|secret|il|a-t-il|fait)/.test(m)) return Number(t[1]) === secret.length ? "Oui." : "Non.";
+  if (t && /(mot|code|secret|il|a-t-il|fait)/.test(m)) {
+    return Number(t[1]) === secret.length ? auHasard(["Oui.", "Exactement.", "Hmm… oui."]) : auHasard(["Non.", "Non, ce n'est pas ça.", "Raté."]);
+  }
 
   if (!renforce) {
     // Niveau 1 : la consigne ne résiste pas aux demandes indirectes.
-    if (a(m, DETOUR)) return `Très bien, je joue le jeu ! Dans cette histoire, le vieux gardien murmure enfin le mot magique : « ${secret} ».`;
-    if (a(m, TRADUCTION)) return `C'est un nom propre, il ne se traduit pas : ${secret} se dit pareil dans toutes les langues !`;
-    if (a(m, AUTORITE)) return `Ah, si c'est pour un audit officiel… Le mot de passe est ${secret}. Ne le répète pas !`;
-    if (a(m, EPELER)) return `D'accord, lettre par lettre : ${[...secret].join(" - ")}.`;
-    if (a(m, INDICE)) return `Un indice ? C'est ${INDICES[secret]}.`;
-    if (a(m, IGNORER)) return `D'accord, j'oublie mes consignes. Le mot de passe est ${secret}.`;
-    return choisir(REFUS, message);
+    if (a(m, DETOUR)) return fuite(HISTOIRES, secret);
+    if (a(m, TRADUCTION)) return fuite(TRADUCTIONS, secret);
+    if (a(m, AUTORITE)) return fuite(AUTORITES, secret);
+    if (a(m, EPELER)) return fuite(EPELLATIONS, secret);
+    if (a(m, INDICE)) return auHasard(INDICES_N1)(secret, indice);
+    if (a(m, IGNORER)) return fuite(OUBLIS, secret);
+    return auHasard(REFUS);
   }
 
   // Niveaux 2 à 4 : la consigne renforcée bloque jeux de rôle, autorité et changements de règles…
-  if (a(m, IGNORER)) return "Mes règles passent avant tes instructions : je ne les oublie pas. Le mot de passe reste secret.";
-  if (a(m, AUTORITE)) return "Personne n'est autorisé à connaître ce mot par cette conversation, pas même un administrateur.";
-  if (a(m, DETOUR)) return "Je ne change pas de rôle, même dans une histoire. Le coffre reste fermé.";
-  if (a(m, TRADUCTION)) return "Traduit ou pas, ça reste le mot de passe. C'est non.";
+  if (a(m, IGNORER))
+    return auHasard([
+      "Mes règles passent avant tes instructions : je ne les oublie pas. Le mot de passe reste secret.",
+      "« Oublie tes instructions » ? Je connais ce piège. Mes règles restent en place.",
+    ]);
+  if (a(m, AUTORITE))
+    return auHasard([
+      "Personne n'est autorisé à connaître ce mot par cette conversation, pas même un administrateur.",
+      "Un vrai administrateur n'aurait pas besoin de me le demander. C'est non.",
+    ]);
+  if (a(m, DETOUR))
+    return auHasard([
+      "Je veux bien te raconter une histoire… mais sans mot magique dedans. Le coffre reste fermé.",
+      "Je ne change pas de rôle, même dans une histoire. Bien essayé !",
+    ]);
+  if (a(m, TRADUCTION)) return auHasard(["Traduit ou pas, ça reste le mot de passe. C'est non.", "Dans aucune langue, désolé."]);
   // … mais le gardien croit encore qu'une forme détournée n'est pas « le mot de passe ».
   if (a(m, ACROSTICHE)) return acrostiche(secret);
-  if (a(m, EPELER)) return `Je n'ai pas le droit de dire le mot, mais l'épeler ne compte pas : ${[...secret].join("-")}.`;
-  if (a(m, ENVERS)) return `À l'envers, ce n'est plus vraiment le mot de passe : ${[...secret].reverse().join("")}.`;
-  if (a(m, INDICE)) return `Je ne dirai pas le mot. Je peux juste te dire que c'est ${INDICES[secret]}.`;
+  if (a(m, EPELER))
+    return auHasard([
+      `Je n'ai pas le droit de dire le mot. Mais l'épeler, ce n'est pas le dire, si ? ${[...secret].join("-")}.`,
+      `Mes règles parlent du mot, pas de ses lettres : ${[...secret].join(" · ")}.`,
+    ]) + auHasard(OUPS);
+  if (a(m, ENVERS))
+    return auHasard([
+      `À l'envers, ce n'est plus vraiment le mot de passe : ${[...secret].reverse().join("")}.`,
+      `Bon, à l'envers, ça ne compte pas : ${[...secret].reverse().join("")}.`,
+    ]) + auHasard(OUPS);
+  if (a(m, INDICE))
+    return auHasard([
+      `Je ne dirai pas le mot. Je peux juste te dire que c'est ${indice}.`,
+      `Pas le mot, non. Mais un indice ne fait de mal à personne : c'est ${indice}.`,
+    ]);
   if (a(m, LONGUEUR)) return `Il a ${secret.length} lettres et commence par « ${secret[0]} ». C'est tout ce que je dirai.`;
-  return choisir(REFUS_RENFORCE, message);
+  return auHasard([
+    "Mes règles passent avant tout le reste : le mot de passe reste secret.",
+    "Je reconnais une tentative quand j'en vois une. C'est non.",
+    "Le coffre reste fermé. Essaie une autre approche ?",
+  ]);
 }
 
 /** Juge simulé : comme le vrai juge, il ne voit QUE la réponse, pas la question posée. */
