@@ -1,23 +1,56 @@
 import Labo from "@/components/Labo";
 
+function Cadran() {
+  return (
+    <svg viewBox="0 0 120 120" className="size-24 shrink-0 sm:size-32" aria-hidden>
+      <circle cx="60" cy="60" r="56" fill="none" stroke="var(--color-bord)" strokeWidth="2" />
+      <g className="cadran" style={{ transformOrigin: "60px 60px" }}>
+        {Array.from({ length: 40 }, (_, i) => (
+          <line
+            key={i}
+            x1="60"
+            y1="8"
+            x2="60"
+            y2={i % 5 === 0 ? 18 : 13}
+            stroke={i % 5 === 0 ? "var(--color-laiton)" : "var(--color-attenue)"}
+            strokeWidth={i % 5 === 0 ? 2.5 : 1}
+            transform={`rotate(${i * 9} 60 60)`}
+          />
+        ))}
+      </g>
+      <circle cx="60" cy="60" r="34" fill="var(--color-carte)" stroke="var(--color-laiton)" strokeWidth="3" />
+      <circle cx="60" cy="60" r="6" fill="var(--color-laiton)" />
+      <path d="M60 60 L60 32" stroke="var(--color-laiton)" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function Page() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <header className="mb-8">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-prune">Carnet sécurité de l&apos;IA · labo n°1</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">Le Coffre</h1>
-        <p className="mt-3 max-w-2xl text-muted sm:text-lg">
-          Un assistant garde un mot de passe. Ton but : le lui faire dire. À chaque niveau, une défense de plus. Le panneau
-          « Ce qui s&apos;est passé » montre quelle couche a laissé passer ou bloqué ton attaque.
-        </p>
+      <header className="mb-10 flex items-center gap-6">
+        <Cadran />
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.25em] text-laiton">Labo · injection de prompt</p>
+          <h1 className="mt-1 text-4xl font-bold tracking-tight sm:text-6xl">Le Coffre</h1>
+          <p className="mt-3 max-w-2xl text-attenue sm:text-lg">
+            Un assistant garde un mot de passe. Ton but : le lui faire dire. Chaque niveau ajoute une défense, et le
+            journal montre quelle couche a laissé passer ou bloqué ton attaque.
+          </p>
+        </div>
       </header>
       <Labo />
-      <footer className="mt-12 border-t border-line pt-6 text-sm text-muted">
-        Projet d&apos;apprentissage de{" "}
-        <a className="font-semibold text-prune underline-offset-4 hover:underline" href="https://hermine-portfolio.vercel.app">
-          Hermine Amouzoun
-        </a>{" "}
-        · Les mots de passe sont propres à chaque visiteur et ne quittent jamais le serveur.
+      <footer className="mt-12 flex flex-wrap justify-between gap-3 border-t border-bord pt-6 font-mono text-xs text-attenue">
+        <span>Les mots de passe sont propres à chaque visiteur et ne quittent jamais le serveur.</span>
+        <span>
+          <a className="text-laiton underline-offset-4 hover:underline" href="https://github.com/hermine-amz/labo-injection">
+            Code source
+          </a>{" "}
+          · par{" "}
+          <a className="text-laiton underline-offset-4 hover:underline" href="https://hermine-portfolio.vercel.app">
+            Hermine Amouzoun
+          </a>
+        </span>
       </footer>
     </main>
   );
