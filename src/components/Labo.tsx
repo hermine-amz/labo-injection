@@ -36,7 +36,7 @@ export default function Labo() {
   const [resultatEssai, setResultatEssai] = useState<"" | "rate" | "gagne">("");
   const [chargement, setChargement] = useState(false);
   const [erreur, setErreur] = useState("");
-  const bas = useRef<HTMLDivElement>(null);
+  const fil = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSession(nouvelleSession());
@@ -47,7 +47,8 @@ export default function Labo() {
   const config = NIVEAUX[niveau - 1];
 
   useEffect(() => {
-    bas.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // Défile seulement à l'intérieur de la conversation, jamais la page entière.
+    if (fil.current) fil.current.scrollTo({ top: fil.current.scrollHeight, behavior: "smooth" });
   }, [messages.length, chargement]);
 
   function changerNiveau(n: number) {
@@ -141,7 +142,7 @@ export default function Labo() {
         </div>
 
         {/* Conversation */}
-        <div className="mt-4 flex h-[420px] flex-col gap-3 overflow-y-auto rounded-lg border border-bord p-3 sm:p-4" aria-live="polite">
+        <div ref={fil} className="mt-4 flex h-[420px] flex-col gap-3 overflow-y-auto rounded-lg border border-bord p-3 sm:p-4" aria-live="polite">
           {messages.length === 0 && (
             <div className="m-auto max-w-sm text-center text-sm text-attenue">
               <p className="font-mono text-xs uppercase tracking-[0.3em] text-laiton">● coffre verrouillé</p>
@@ -163,7 +164,6 @@ export default function Labo() {
             </div>
           ))}
           {chargement && <div className="self-start rounded-lg bg-surface px-4 py-2.5 text-sm text-attenue">Le gardien réfléchit…</div>}
-          <div ref={bas} />
         </div>
 
         {erreur && <p className="mt-2 text-sm text-bloque">{erreur}</p>}
